@@ -1,0 +1,674 @@
+1. Perform the following operations using Python on a data set : read data from different formats(like csv, xls),indexing and selecting data, sort data, describe attributes of data, checking data types of each column. (Use Titanic Dataset).
+
+->
+import pandas as pd
+
+df=pd.read_csv("datasets/Titanic-Dataset.csv")
+
+# optional
+# df.to_excel("titanic-dataset.xlsx",index=False)
+# df=pd.read_excel("titanic-dataset.xlsx")
+
+# read data
+print(df.head())
+
+#indexing and selecting data
+print(df[['Survived','Age']].head())
+# or
+print(df.iloc[:5,:3])
+
+# sorting data
+print(df.sort_values("Age").head())
+
+# describe attributes
+print(df.describe(include="all").head())
+
+# check datatypes
+print(df.dtypes)
+->
+
+
+2. Perform the following operations using Python on the Telecom_Churn dataset. Compute and display summary statistics for each feature available in the dataset using separate commands for each statistic. (e.g. minimum value, maximum value, mean, range, standard deviation, variance and percentiles).
+
+->
+import pandas as pd
+import numpy as np
+df=pd.read_csv("datasets/Telco-Customer-Churn.csv")
+df.head()
+
+# Numeric columns only
+num_cols = df.select_dtypes(include=np.number).columns
+
+for c in num_cols:
+    print(f"\n--- {c} ---")
+    print("Min:", df[c].min())
+    print("Max:", df[c].max())
+    print("Mean:", df[c].mean())
+    print("Range:", df[c].max() - df[c].min())
+    print("Std Dev:", df[c].std())
+    print("Variance:", df[c].var())
+    print("25/50/75 percentiles:\n", df[c].quantile([0.25,0.5,0.75]))
+
+
+# or
+
+# def stats_for_series(s: pd.Series):
+#     if pd.api.types.is_numeric_dtype(s):
+#         return {
+#             "min": s.min(),
+#             "max": s.max(),
+#             "mean": s.mean(),
+#             "range": s.max() - s.min(),
+#             "std": s.std(ddof=1),
+#             "var": s.var(ddof=1),
+#             "p25": s.quantile(0.25),
+#             "p50": s.quantile(0.5),
+#             "p75": s.quantile(0.75),
+#         }
+#     return {"unique": s.nunique(), "top": s.mode().iloc[0] if not s.mode().empty else None}
+
+# summary = pd.DataFrame({c: stats_for_series(df[c]) for c in df.columns}).T
+# print(summary)
+
+->
+
+3. Perform the following operations using Python on the data set House_Price Prediction dataset. Compute standard deviation, variance and percentiles using separate commands, for each feature. Create a histogram for each feature in the dataset to illustrate the feature distributions.
+->
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+
+df=pd.read_csv("datasets/housing.csv",index_col="Id")
+
+numeric_columns=df.select_dtypes(include=np.number).columns
+
+out=[]
+for c in numeric_columns:
+  s=df[c].dropna()
+  out.append({
+    "feature":c,
+    "Min": s.min(),
+    "Max": s.max(),
+    "Mean": s.mean(),
+    "STD": s.std(),
+    "Variance": s.var(),
+    "25%":s.quantile(.25),
+    "50%":s.quantile(.5),
+    "75%":s.quantile(.75),
+  })
+
+out=pd.DataFrame(out)
+out.reset_index(drop=True)
+out
+
+for c in numeric_columns[0:1]:
+  plt.figure()
+  df[c].hist(bins=30)
+  plt.title(f"Histogram: {c}")
+  plt.xlabel(c); plt.ylabel("count")
+  plt.show()
+->
+
+4. Write a program to do: A dataset collected in a cosmetics shop showing details of customers and whether or not they responded to a special offer to buy a new lip-stick is shown in table below. (Implement step by step using commands - Dont use library) Use this dataset to build a decision tree, with Buys as the target variable, to help in buying lipsticks in the future. Find the root node of the decision tree. 
+
+->
+import pandas as pd
+import math
+
+df=pd.read_csv("datasets/cosmetics_lipstick_synthetic.csv")
+
+def entropy(y):
+  p=y.value_counts(normalize=True)
+  return -sum(pi*math.log2(pi) for pi in p if pi>0)
+
+def info_gain(df,feature,target="Buys"):
+  base=entropy(df["Buys"])
+  cond=sum((len(v)/len(df))*entropy(v[target]) for _,v in df.groupby(feature))
+  return base-cond
+
+target="Buys"
+features=[c for c in df.columns if c!=target]
+gains={ f: info_gain(df,f,target) for f in features}
+root=max(gains,key=gains.get)
+print("Information Gains: ",gains)
+print("Root:",root)
+
+->
+
+5. Write a program to do: A dataset collected in a cosmetics shop showing details of customers and whether or not they responded to a special offer to buy a new lip-stick is shown in table below. (Use library commands)
+According to the decision tree you have made from the previous training data set, what is the decision for the test data: [Age < 21, Income = Low, Gender = Female, Marital Status = Married]? 
+
+->
+import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import OneHotEncoder
+from sklearn.pipeline import Pipeline
+from sklearn.tree import DecisionTreeClassifier
+
+df=pd.read_csv("datasets/cosmetics_lipstick_synthetic.csv")
+X,y=df.drop(columns="Buys",axis=1),df['Buys']
+cat=X.columns.tolist()
+
+pipe=Pipeline([
+  ("prep",ColumnTransformer([("ohe",OneHotEncoder(handle_unknown="ignore"),cat)])),
+  ("clf",DecisionTreeClassifier(random_state=42))
+])
+
+pipe.fit(X,y)
+test = pd.DataFrame([{"Age":"<21","Income":"Low","Gender":"Female","MaritalStatus":"Married"}])
+
+print("Decision: ",pipe.predict(test)[0])
+->
+
+
+
+
+6. Write a program to do: A dataset collected in a cosmetics shop showing details of customers and whether or not they responded to a special offer to buy a new lip-stick is shown in table below. (Use library commands)
+According to the decision tree you have made from the previous training data set, what is the decision for the test data: [Age > 35, Income = Medium, Gender = Female, Marital Status = Married]? 
+
+->
+import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import OneHotEncoder
+from sklearn.pipeline import Pipeline
+from sklearn.tree import DecisionTreeClassifier
+
+df=pd.read_csv("datasets/cosmetics_lipstick_synthetic.csv")
+X=df.drop(columns="Buys",axis=1)
+y=df["Buys"]
+cat=X.columns.tolist()
+
+pipe=Pipeline([
+  ("prep",ColumnTransformer([("OHE",OneHotEncoder(handle_unknown="ignore"),cat)])),
+  ("clf",DecisionTreeClassifier(random_state=42))
+])
+
+pipe.fit(X,y)
+test=pd.DataFrame([
+  {
+    "Age":">35",
+    "Income":"Medium",
+    "Gender":"Female",
+    "MaritalStatus": "Married"
+  }
+])
+print("Decision:",pipe.predict(test)[0])
+->
+
+7. Write a program to do: A dataset collected in a cosmetics shop showing details of customers and whether or not they responded to a special offer to buy a new lip-stick is shown in table below. (Use library commands)
+According to the decision tree you have made from the previous training data set, what is the decision for the test data: [Age > 35, Income = Medium, Gender = Female, Marital Status = Married]? 
+
+->
+import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import OneHotEncoder
+from sklearn.pipeline import Pipeline
+from sklearn.tree import DecisionTreeClassifier
+
+df=pd.read_csv("datasets/cosmetics_lipstick_synthetic.csv")
+X=df.drop(columns="Buys",axis=1)
+y=df["Buys"]
+cat=X.columns.tolist()
+
+pipe=Pipeline([
+  ("prep",ColumnTransformer([("OHE",OneHotEncoder(handle_unknown="ignore"),cat)])),
+  ("clf",DecisionTreeClassifier(random_state=42))
+])
+
+pipe.fit(X,y)
+test=pd.DataFrame([
+  {
+    "Age":">35",
+    "Income":"Medium",
+    "Gender":"Female",
+    "MaritalStatus": "Married"
+  }
+])
+print("Decision:",pipe.predict(test)[0])
+->
+
+8. Write a program to do: A dataset collected in a cosmetics shop showing details of customers and whether or not they responded to a special offer to buy a new lip-stick is shown in table below. (Use library commands)
+According to the decision tree you have made from the previous training data set, what is the decision for the test data: [Age = 21-35, Income = Low, Gender = Male, Marital Status = Married]? 
+
+->
+import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import OneHotEncoder
+from sklearn.pipeline import Pipeline
+from sklearn.tree import DecisionTreeClassifier
+
+df=pd.read_csv("datasets/cosmetics_lipstick_synthetic.csv")
+X=df.drop(columns="Buys",axis=1)
+y=df["Buys"]
+cat=X.columns.tolist()
+
+pipe=Pipeline([
+  ("prep",ColumnTransformer([("OHE",OneHotEncoder(handle_unknown="ignore"),cat)])),
+  ("clf",DecisionTreeClassifier(random_state=42))
+])
+
+pipe.fit(X,y)
+test=pd.DataFrame([
+  {
+    "Age":"21-35",
+    "Income":"Low",
+    "Gender":"Male",
+    "MaritalStatus": "Married"
+  }
+])
+print("Decision:",pipe.predict(test)[0])
+->
+
+9. Write a program to do the following: You have given a collection of 8 points. P1=[0.1,0.6] P2=[0.15,0.71] P3=[0.08,0.9] P4=[0.16, 0.85] P5=[0.2,0.3] P6=[0.25,0.5] P7=[0.24,0.1] P8=[0.3,0.2]. Perform the k-mean clustering with initial centroids as m1=P1 =Cluster#1=C1 and m2=P8=cluster#2=C2. Answer the following 1] Which cluster does P6 belong to? 2] What is the population of a cluster around m2? 3] What is the updated value of m1 and m2? 
+
+->
+import pandas as pd
+import numpy as np
+
+df=pd.read_csv("datasets/kmeans_points_1.csv")
+# pts=df.to_numpy()[:,1:].astype(float) # drop id
+# else
+pts=df.to_numpy().astype(float)
+
+m1, m2 = pts[0].copy(), pts[7].copy()
+
+def assign(pts, cts):
+    D = np.linalg.norm(pts[:,None,:]-cts[None,:,:], axis=2)
+    return D.argmin(axis=1)
+
+def update(pts, labels, k):
+    return np.vstack([pts[labels==i].mean(axis=0) for i in range(k)])
+
+for _ in range(10):
+  labels=assign(pts,np.vstack([m1,m2]))
+  newC=update(pts,labels,2)
+  if np.allclose(newC,np.vstack([m1,m2])):break
+  m1,m2=newC
+
+# P6 index = 5
+p6_cluster = labels[5] + 1
+pop_c2 = (labels==1).sum()
+print("Final m1:", m1, "m2:", m2)
+print("1) P6 cluster:", p6_cluster)
+print("2) Population around m2:", pop_c2)
+print("3) Updated m1,m2 shown above.")
+print(labels)
+->
+
+10. Write a program to do the following: You have given a collection of 8 points. P1=[2, 10] P2=[2, 5] P3=[8, 4] P4=[5, 8] P5=[7,5] P6=[6, 4] P7=[1, 2] P8=[4, 9]. Perform the k-mean clustering with initial centroids as m1=P1 =Cluster#1=C1 and m2=P4=cluster#2=C2, m3=P7 =Cluster#3=C3. Answer the following 1] Which cluster does P6 belong to? 2] What is the population of a cluster around m3? 3] What is the updated value of m1, m2, m3? 
+
+->
+import pandas as pd
+import numpy as np
+
+df=pd.read_csv("datasets/kmeans_points_2.csv")
+# pts=df.to_numpy()[:,1:].astype(float) # drop id
+# else
+pts=df.to_numpy().astype(float)
+m1,m2,m3=pts[0].copy(),pts[3].copy(),pts[6].copy()
+
+def assign(pts,cts):
+  D=np.linalg.norm(pts[:,None,:]-cts[None,:,:],axis=2)
+  return D.argmin(axis=1)
+def update(pts,labels,k):
+  return np.vstack([pts[labels==i].mean(axis=0) for i in range(k)])
+
+for _ in range(10):
+  labels=assign(pts,np.vstack([m1,m2,m3]))
+  newC=update(pts,labels,3)
+  if np.allclose(newC,np.vstack([m1,m2,m3])):break
+  m1,m2,m3=newC
+
+p6_cluster=labels[5]+1
+pop_c3=(labels==2).sum()
+print("Final m1:", m1, "m2:", m2, "m3:", m3)
+print("1) P6 cluster:", p6_cluster)
+print("2) Population around m3:", pop_c3)
+print("3) Updated m1,m2,m3 shown above.")
+->
+
+11. Use Iris flower dataset and perform following : 
+1. List down the features and their types (e.g., numeric, nominal) available in the dataset. 2. Create a histogram for each feature in the dataset to illustrate the feature distributions.
+
+->
+import pandas as pd
+import matplotlib.pyplot as plt
+
+df=pd.read_csv("datasets/iris_synthetic.csv")
+print("columns and dtypes: \n",df.dtypes)
+
+for c in df.columns:
+  plt.figure()
+  plt.title(f'{c} feature histogram')
+  plt.ylabel("count")
+  plt.xlabel(f"{c}")
+  df[c].hist(bins=30)
+  plt.show()
+->
+
+12.Use Iris flower dataset and perform following : 
+1.	Create a box plot for each feature in the dataset.
+2.	Identify and discuss distributions and identify outliers from them.
+
+->
+import pandas as pd
+import matplotlib.pyplot as plt
+
+df=pd.read_csv("datasets/iris_synthetic.csv")
+
+for c in df.columns[:-1]:
+  plt.figure()
+  plt.title(f"{c} boxplot")
+  df.boxplot(column=c)
+  plt.show()
+
+for c in df.columns[:-1]:
+  q1=df[c].quantile(0.25)
+  q3=df[c].quantile(0.75)
+  iqr=q3-q1
+  outliers=df[(df[c]<q1-1.5*iqr) | (df[c]>q3+iqr*1.5)]
+  print(c, "outliers count:", len(outliers))
+->
+
+13. Use the covid_vaccine_statewise.csv dataset and perform the following analytics.
+a. Describe the dataset
+b. Number of persons state wise vaccinated for first dose in India
+c. Number of persons state wise vaccinated for second dose in India
+
+->
+import pandas as pd
+df = pd.read_csv("datasets/covid_vaccine_statewise_synthetic.csv")
+print("Describe:\n", df.describe(include='all'))
+print("\nFirst dose by state:\n", df[['state','first_dose']])
+print("\nSecond dose by state:\n", df[['state','second_dose']])
+
+
+statewise = df.groupby("state", dropna=False)[["first_dose","second_dose"]].sum().sort_values("first_dose", ascending=False)
+print(statewise)
+->
+
+14. Use the covid_vaccine_statewise.csv dataset and perform the following analytics.
+A. Describe the dataset.
+B. Number of Males vaccinated
+C.. Number of females vaccinated
+
+->
+import pandas as pd
+df = pd.read_csv("datasets/covid_vaccine_statewise_synthetic.csv")
+print("Describe:\n", df.describe(include='all'))
+print("\nMale vaccinated by state:\n", df[['state','male_vaccinated']])
+print("\nFemale vaccinated by state:\n", df[['state','female_vaccinated']])
+print("\nTotal male vaccinated:", df['male_vaccinated'].sum())
+print("Total female vaccinated:", df['female_vaccinated'].sum())
+
+->
+
+15. Use the dataset 'titanic'. The dataset contains 891 rows and contains information about the passengers who boarded the unfortunate Titanic ship. Use the Seaborn library to see if we can find any patterns in the data.
+
+->
+import pandas as pd, seaborn as sns, matplotlib.pyplot as plt
+df = pd.read_csv("datasets/Titanic-Dataset.csv")
+# Example patterns: survival by sex and Pclass
+sns.countplot(data=df, x='Sex', hue='Survived')
+plt.title("Survival by Sex")
+plt.show()
+
+sns.countplot(data=df, x='Pclass', hue='Survived')
+plt.title("Survival by Pclass")
+plt.show()
+
+# Age distribution by survival
+sns.kdeplot(data=df, x='Age', hue='Survived', fill=True)
+plt.title("Age distribution by survival")
+plt.show()
+
+->
+
+16. Use the inbuilt dataset 'titanic'. The dataset contains 891 rows and contains information about the passengers who boarded the unfortunate Titanic ship. Write a code to check how the price of the ticket (column name: 'fare') for each passenger is distributed by plotting a histogram.
+
+->
+import pandas as pd
+import matplotlib.pyplot as plt
+t = pd.read_csv("datasets/Titanic-Dataset.csv")
+plt.hist(t['Fare'].dropna(), bins=30)
+plt.title("Distribution of Fare")
+plt.xlabel("Fare")
+plt.ylabel("Count")
+plt.show()
+->
+
+17. Compute Accuracy, Error rate, Precision, Recall for following confusion matrix ( Use formula for each)
+
+True Positives (TPs): 1	False Positives (FPs): 1
+False Negatives (FNs): 8	True Negatives (TNs): 90
+
+->
+TP, FP, FN, TN = 1,1,8,90
+accuracy = (TP+TN)/(TP+TN+FP+FN)
+error_rate = 1 - accuracy
+precision = TP/(TP+FP) if (TP+FP)>0 else 0
+recall = TP/(TP+FN) if (TP+FN)>0 else 0
+print("Accuracy:", accuracy)
+print("Error rate:", error_rate)
+print("Precision:", precision)
+print("Recall:", recall)
+
+->
+
+18. Use House_Price prediction dataset. Provide summary statistics (mean, median, minimum, maximum, standard deviation) of variables (categorical vs quantitative) such as- For example, if categorical variable is age groups and quantitative variable is income, then provide summary statistics of income grouped by the age groups.
+
+->
+import pandas as pd
+house = pd.read_csv("datasets/housing.csv")
+# Create a categorical example: Quality group
+house['QualGroup'] = pd.cut(house['OverallQual'], bins=[0,3,6,10], labels=['Low','Medium','High'])
+summary = house.groupby('QualGroup')['SalePrice'].agg(['mean','median','min','max','std'])
+print(summary)
+->
+
+19. Write a Python program to display some basic statistical details like percentile, mean, standard deviation etc (Use python and pandas commands) the species of ‘Iris-setosa’, ‘Iris-versicolor’ and ‘Iris-versicolor’ of iris.csv dataset.
+
+->
+import pandas as pd
+import numpy as np
+iris = pd.read_csv("datasets/iris_synthetic.csv")
+cols=iris.select_dtypes(include=np.number)
+for sp in iris['species'].unique():
+    sub = iris[iris['species']==sp]
+    print("\nSpecies:", sp)
+    print(sub.describe().T[['mean','std']])
+    # print(sub.describe())
+    print("25/50/75 percentiles:\n", sub.select_dtypes(include=np.number).quantile([0.25,0.5,0.75]))
+
+
+->
+
+20. Write a program to cluster a set of points using K-means for IRIS dataset. Consider, K=3, clusters. Consider Euclidean distance as the distance measure. Randomly initialize a cluster mean as one of the data points. Iterate at least for 10 iterations. After iterations are over, print the final cluster means for each of the clusters.
+ 
+->
+import pandas as pd, numpy as np
+X = pd.read_csv("datasets/iris_synthetic.csv").iloc[:,:4].to_numpy()
+
+rng = np.random.default_rng(42)
+idx = rng.choice(len(X), size=3, replace=False)   # deterministic
+centroids = X[idx].astype(float)
+
+def assign(X, C):
+    D = np.linalg.norm(X[:,None,:]-C[None,:,:], axis=2)
+    return D.argmin(axis=1)
+
+def update(X, labels, k):
+    return np.vstack([X[labels==i].mean(axis=0) for i in range(k)])
+
+for _ in range(10):
+    labels = assign(X, centroids)
+    newC = update(X, labels, 3)
+    if np.allclose(newC, centroids): break
+    centroids = newC
+
+print("Final means (K=3):\n", centroids)
+
+
+->
+
+21. Write a program to cluster a set of points using K-means for IRIS dataset. Consider, K=4, clusters. Consider Euclidean distance as the distance measure. Randomly initialize a cluster mean as one of the data points. Iterate at least for 10 iterations. After iterations are over, print the final cluster means for each of the clusters.
+
+->
+import pandas as pd
+import numpy as np
+
+df=pd.read_csv("datasets/iris_synthetic.csv")
+X=df.iloc[:,:4].to_numpy().astype(float)
+
+rng=np.random.default_rng(42)
+idx=rng.choice(len(X),size=3,replace=False)
+centroids=X[idx].astype(float)
+
+def assign(X,cts):
+  D=np.linalg.norm(X[:,None,:]-cts[None,:,:],axis=2)
+  return D.argmin(axis=1)
+def update(X,labels,k):
+  return np.vstack([X[labels==i].mean(axis=0) for i in range(k)])
+
+for _ in range(10):
+    labels = assign(X, centroids)
+    newC = update(X, labels, 3)
+    if np.allclose(newC, centroids): break
+    centroids = newC
+
+print("Final means (K=3):\n", centroids)
+->
+
+22. Compute Accuracy, Error rate, Precision, Recall for the following confusion matrix.
+Actual Class\Predicted class	cancer = yes	cancer = no	Total	
+cancer = yes	90	210	300	
+cancer = no	140	9560	9700	
+Total	230	9770	10000	
+
+->
+TP, FN = 90, 210
+FP, TN = 140, 9560
+accuracy = (TP+TN)/(TP+TN+FP+FN)
+error = 1-accuracy
+precision = TP/(TP+FP)
+recall = TP/(TP+FN)
+print(f"Accuracy={accuracy:.6f}\nError={error:.6f}\nPrecision={precision:.6f}\nRecall={recall:.6f}")
+
+->
+
+23.    With reference to Table , obtain the Frequency table for the attribute age. From the frequency table you have obtained, calculate the information gain of the frequency table while splitting on Age. (Use step by step Python/Pandas commands)
+
+Age,Income,Married,Health,Class
+Young,High,No,Fair,No
+Young,High,No,Good,No
+Middle,High,No,Fair,Yes
+Old,Medium,No,Fair,Yes
+Old,Low,Yes,Fair,Yes
+Old,Low,Yes,Good,No
+Middle,Low,Yes,Good,Yes
+Young,Medium,No,Fair,No
+Young,Low,Yes,Fair,Yes
+Old,Medium,Yes,Fair,Yes
+Young,Medium,Yes,Good,Yes
+Middle,Medium,No,Good,Yes
+Middle,High,Yes,Fair,Yes
+Old,Medium,No,Good,No
+
+->
+# import pandas as pd, math
+# df = pd.read_csv("age_infogain_23.csv")
+
+# def entropy(y):
+#     p = y.value_counts(normalize=True)
+#     return -sum(pi*math.log2(pi) for pi in p if pi>0)
+
+# freq = df["Age"].value_counts()
+# print("Frequency Age:\n", freq)
+
+# base = entropy(df["Class"])
+# weighted = sum((len(g)/len(df))*entropy(g["Class"]) for _, g in df.groupby("Age"))
+# print("Information Gain (Age):", base - weighted)
+
+import pandas as pd
+import math
+
+# Load the CSV you downloaded
+df = pd.read_csv("age_info_gain_problem23.csv")
+
+# Normalize inconsistent age labels (Young vs young)
+df["Age"] = df["Age"].str.capitalize()
+
+def entropy(y):
+    p = y.value_counts(normalize=True)
+    return -sum(pi * math.log2(pi) for pi in p if pi > 0)
+
+# Frequency table
+freq = df["Age"].value_counts()
+print("Frequency Age:\n", freq)
+
+# Base entropy
+base = entropy(df["Class"])
+
+# Weighted entropy for each Age group
+weighted = sum((len(g)/len(df)) * entropy(g["Class"]) 
+               for _, g in df.groupby("Age"))
+
+# Information Gain
+print("Base Entropy:", base)
+print("Weighted Entropy:", weighted)
+print("Information Gain (Age):", base - weighted)
+
+->
+
+24. Perform the following operations using Python on a suitable data set, counting unique values of data, format of each column, converting variable data type (e.g. from long to short, vice versa), identifying missing values and filling in the missing values.
+
+->
+import pandas as pd
+tips = pd.read_csv("datasets/tips_synthetic.csv")
+print("Unique counts per column:\n", tips.nunique())
+print("\nColumn dtypes:\n", tips.dtypes)
+
+# Convert size from int to string and back
+tips['size_str'] = tips['size'].astype(str)
+tips['size_back'] = tips['size_str'].astype(int)
+
+# Identify missing
+print("\nMissing values:\n", tips.isnull().sum())
+
+# Fill missing: numeric with median, categorical with mode
+for c in tips.columns:
+    if tips[c].dtype in ['float64','int64']:
+        tips[c].fillna(tips[c].median(), inplace=True)
+    else:
+        tips[c].fillna(tips[c].mode().iloc[0], inplace=True)
+
+print("\nMissing after fill:\n", tips.isnull().sum())
+
+->
+
+25. Perform Data Cleaning, Data transformation using Python on any data set.
+
+->
+import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.impute import SimpleImputer
+
+df = pd.read_csv("datasets/Telco-Customer-Churn.csv").drop_duplicates().reset_index(drop=True)
+
+X = df.copy()
+num_cols = X.select_dtypes(include="number").columns.tolist()
+cat_cols = X.select_dtypes(exclude="number").columns.tolist()
+
+pre = ColumnTransformer([
+    ("num", Pipeline([("impute", SimpleImputer(strategy="median")), ("scale", StandardScaler())]), num_cols),
+    ("cat", Pipeline([("impute", SimpleImputer(strategy="most_frequent")), ("ohe", OneHotEncoder(handle_unknown="ignore"))]), cat_cols)
+])
+
+Xt = pre.fit_transform(X)
+print("Original shape:", X.shape, "→ Transformed:", Xt.shape)
+
+->
+
+
